@@ -67,6 +67,17 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
+    pub fn update_book(
+        &self, id: i64, title: &str, author: &str, publisher: &str, category: &str,
+    ) -> Result<()> {
+        let opt = |s: &str| if s.trim().is_empty() { None } else { Some(s.trim().to_string()) };
+        self.0.execute(
+            "UPDATE books SET title=?1, author=?2, publisher=?3, category=?4 WHERE id=?5",
+            params![title.trim(), opt(author), opt(publisher), opt(category), id],
+        )?;
+        Ok(())
+    }
+
 
     pub fn set_cover(&self, id: i64, cover: &str) -> Result<()> {
         self.0.execute("UPDATE books SET cover_path = ?1 WHERE id = ?2", params![cover, id])?;
