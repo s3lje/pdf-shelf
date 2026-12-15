@@ -6,7 +6,9 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.105"
 directories = "6.0.0"
-image = "0.25.10"
+eframe = "0.38.1"
+egui_extras = { version = "0.38.1", features = ["file", "image"] }
+image = { version = "0.25.10", features = ["png"] }
 pathbuf = "1.0.0"
 pdfium-render = "0.9.7"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
