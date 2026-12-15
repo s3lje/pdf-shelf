@@ -57,6 +57,17 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?) 
     }
 
+    pub fn categories(&self) -> Result<Vec<String>> {
+        let mut stmt = self.0.prepare(
+            "SELECT DISTINCT category FROM books
+            WHERE category IS NOT NULL AND category != ''
+            ORDER BY category COLLATE NOCASE",
+        )?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+
     pub fn set_cover(&self, id: i64, cover: &str) -> Result<()> {
         self.0.execute("UPDATE books SET cover_path = ?1 WHERE id = ?2", params![cover, id])?;
         Ok(())

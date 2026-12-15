@@ -5,13 +5,16 @@ pub struct App {
     db: Db,
     books: Vec<Book>,
     search: String,
+    categories: Vec<String>,
+    selected: Option<String>,
 }
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, db: Db) -> Self {
         egui_extras::install_image_loaders(&cc.egui_ctx);
         let books = db.all().unwrap_or_default();
-        Self { db, books, search: String::new() }
+        let categories =db.categories().unwrap_or_default();
+        Self { db, books, categories, selected: None, search: String::new()}
     }
 }
 
@@ -23,6 +26,20 @@ impl eframe::App for App {
                 ui.text_edit_singleline(&mut self.search);
             });
         });
+        
+        egui::Panel::left("cats").show(ui, |ui| {
+            ui.heading("Library");
+            if ui.selectable_label(self.selected.is_none(), "All").clicked() {
+                self.selected = None; 
+            }
+
+            for c in &self.categories {
+                let active = self.selected.as_deref() == Some(c.as_str());
+                if ui.selectable_label(active, c).clicked() {
+                    self.selected = Some(c.clone());
+                }
+            }
+        });
 
         egui::CentralPanel::default().show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
@@ -32,6 +49,7 @@ impl eframe::App for App {
                         q.is_empty()
                             || b.title.to_lowercase().contains(&q)
                             || b.author.as_deref().unwrap_or("").to_lowercase().contains(&q)
+                            && self.selected.as_ref().map_or(true, |c| b.category.as_ref() == Some(c))
                     })  {
                         ui.vertical(|ui| {
                             ui.set_width(160.0);
