@@ -27,6 +27,7 @@ pub struct App {
     editing: Option<Edit>,
     rx: Option<Receiver<Msg>>,
     progress: Option<(usize, usize)>,
+    root: String,
 }
 
 impl App {
@@ -39,8 +40,9 @@ impl App {
             selected: None,
             search: String::new(),
             editing: None,
-            rx: Some(indexer::spawn(root, cc.egui_ctx.clone())),
+            rx: Some(indexer::spawn(root.clone(), cc.egui_ctx.clone())),
             progress: None,
+            root, 
         };
         app.reload();
         app
@@ -117,6 +119,9 @@ impl eframe::App for App {
                             .desired_width(160.0)
                             .text(format!("{d}/{t}")),
                     );
+                }
+                if self.rx.is_none() && ui.button("Rescan").clicked() {
+                    self.rx = Some(indexer::spawn(self.root.clone(), ui.ctx().clone()));
                 }
             });
         });

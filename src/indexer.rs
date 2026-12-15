@@ -32,6 +32,18 @@ fn run(root: &str, tx: &Sender<Msg>, ctx: &eframe::egui::Context) -> anyhow::Res
         let title = p.file_stem().and_then(|s| s.to_str()).unwrap_or("Untitled");
         db.insert_if_new(&p.to_string_lossy(), title)?;
     }
+    if Path::new(root).is_dir() {
+        for b in db.all()? {
+            let p = Path::new(&b.path);
+            if p.starts_with(root) && !p.exists() {
+                if let Some(c) = &b.cover_path {
+                    let _ = std::fs::remove_file(c);
+                }
+                db.delete(b.id)?; 
+            }
+        }
+    }
+
     let _ = tx.send(Msg::Updated);
     ctx.request_repaint();
 
