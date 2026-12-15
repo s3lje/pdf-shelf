@@ -49,6 +49,11 @@ impl Db {
         Ok(())
     }
 
+    pub fn delete(&self, id: i64) -> Result<()> {
+        self.0.execute("DELETE FROM books WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
     pub fn all(&self) -> Result<Vec<Book>> {
         let mut stmt = self.0.prepare(
             "SELECT id, path, title, author, publisher, category, cover_path
