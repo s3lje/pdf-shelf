@@ -1,6 +1,9 @@
+#![allow(dead_code)]
+
 mod scanner;
 mod db;
 mod pdf;
+mod app;
 
 use anyhow::Result;
 use std::path::Path;
@@ -40,6 +43,12 @@ fn main() -> Result<()> {
     for b in db.all()? {
         println!("{:>4}  {}  cover={:?}", b.id, b.title, b.cover_path);
     }
+    
+    eframe::run_native(
+        "PDF Shelf",
+        eframe::NativeOptions::default(),
+        Box::new(|cc| Ok(Box::new(app::App::new(cc, db)))),
+    );
 
     Ok(())
 }
