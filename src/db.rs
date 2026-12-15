@@ -14,6 +14,13 @@ pub struct Book {
 
 pub struct Db(Connection);
 
+pub fn covers_dir() -> Result<std::path::PathBuf> {
+    let dirs = directories::ProjectDirs::from("", "", "pdf-shelf").unwrap();
+    let p = dirs.data_dir().join("covers");
+    std::fs::create_dir_all(&p)?;
+    Ok(p)
+}
+
 impl Db {
     pub fn open() -> Result<Self> {
         let dirs = directories::ProjectDirs::from("", "", "pdf-shelf").unwrap();
@@ -96,6 +103,6 @@ impl Db {
         self.0.execute("UPDATE books SET category = ?1 WHERE id = ?2", params![category, id])?;
         Ok(())
     }
-
+    
 
 }
