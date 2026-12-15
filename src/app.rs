@@ -1,5 +1,6 @@
 use crate::db::{Book, Db};
 use eframe::egui;
+use std::collections::BTreeMap;
 
 struct Edit {
     id: i64,
@@ -7,6 +8,12 @@ struct Edit {
     author: String,
     publisher: String,
     category: String,
+}
+
+enum CardAction {
+    None,
+    Open,
+    Edit,
 }
 
 pub struct App {
@@ -21,9 +28,16 @@ pub struct App {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, db: Db) -> Self {
         egui_extras::install_image_loaders(&cc.egui_ctx);
-        let books = db.all().unwrap_or_default();
-        let categories =db.categories().unwrap_or_default();
-        Self { db, books, categories, selected: None, editing: None, search: String::new()}
+        let mut app = Self {
+            db,
+            books: vec![],
+            categories: vec![],
+            selected: None,
+            search: String::new(),
+            editing: None,
+        };
+        app.reload();
+        app
     }
 
     fn reload(&mut self){
@@ -32,9 +46,41 @@ impl App {
     }
 }
 
+fn card(ui: &mut egui::Ui, b: &Book) -> CardAction {
+    let mut action = CardAction::None;
+    ui.vertical(|ui| {
+        ui.set_width(160.0);
+        if let Some(cover) = &b.cover_path {
+            let img = egui::Image::new(format!("file://{cover}"))
+                .fit_to_exact_size(egui::vec2(160.0, 220.0))
+                .sense(egui::Sense::click());
+            let resp = ui.add(img);
+            if resp.clicked() {
+                action = CardAction::Open;
+            }
+            resp.context_menu(|ui| {
+                if ui.button("Edit details").clicked() {
+                    action = CardAction::Edit;
+                    ui.close();
+                }
+            });
+        } else {
+            ui.add_sized([160.0, 220.0], egui::Label::new("no cover"));
+        }
+        ui.add(egui::Label::new(egui::RichText::new(&b.title).strong()).truncate());
+        if let Some(a) = &b.author {
+            ui.small(a);
+        }
+    });
+    action
+}
+
+
+
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let mut edit_id: Option<i64> = None;
+        let mut open_path: Option<String> = None;
 
         egui::Panel::top("top").show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -58,41 +104,41 @@ impl eframe::App for App {
         });
 
         egui::CentralPanel::default().show(ui, |ui| {
+            let q = self.search.to_lowercase();
+            let mut rows: BTreeMap<&str, Vec<&Book>> = BTreeMap::new();
+            for b in self.books.iter().filter(|b| {
+                q.is_empty()
+                    || b.title.to_lowercase().contains(&q)
+                    || b.author.as_deref().unwrap_or("").to_lowercase().contains(&q)
+                    && self.selected.as_ref().map_or(true, |c| b.category.as_ref() == Some(c))
+            })  {
+                rows.entry(b.category.as_deref().unwrap_or("Uncategorized"))
+                    .or_default()
+                    .push(b);
+            }
+
             egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    let q = self.search.to_lowercase();
-                    for b in self.books.iter().filter(|b| {
-                        q.is_empty()
-                            || b.title.to_lowercase().contains(&q)
-                            || b.author.as_deref().unwrap_or("").to_lowercase().contains(&q)
-                            && self.selected.as_ref().map_or(true, |c| b.category.as_ref() == Some(c))
-                    })  {
-                        ui.vertical(|ui| {
-                            ui.set_width(160.0);
-                            if let Some(cover) = &b.cover_path {
-                                let img = egui::Image::new(format!("file://{cover}"))
-                                    .fit_to_exact_size(egui::vec2(160.0, 220.0))
-                                    .sense(egui::Sense::click());
-                                let resp = ui.add(img);
-                                if resp.clicked() {
-                                    let _ = std::process::Command::new("open").arg(&b.path).spawn();
+                for (cat, books) in &rows {
+                    ui.heading(*cat);
+                    egui::ScrollArea::horizontal().id_salt(*cat).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            for b in books {
+                                match card(ui, b) {
+                                    CardAction::Open => open_path = Some(b.path.clone()),
+                                    CardAction::Edit => edit_id = Some(b.id),
+                                    CardAction::None => {}
                                 }
-                                resp.context_menu(|ui| {
-                                    if ui.button("Edit details").clicked() {
-                                        edit_id = Some(b.id);
-                                        ui.close();
-                                    }
-                                }); 
-                            }
-                            ui.label(egui::RichText::new(&b.title).strong());
-                            if let Some(a) = &b.author {
-                                ui.small(a);
                             }
                         });
-                    }
-                });
+                    });
+                    ui.add_space(12.0);
+                }
             });
         });
+        
+        if let Some(p) = open_path {
+            let _ = std::process::Command::new("open").arg(p).spawn();
+        }
 
         if let Some(id) = edit_id {
             if let Some(b) = self.books.iter().find(|b| b.id == id) {
