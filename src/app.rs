@@ -1,6 +1,8 @@
 use crate::db::{Book, Db};
+use crate::indexer::{self, Msg};
 use eframe::egui;
 use std::collections::BTreeMap;
+use std::sync::mpsc::Receiver;
 
 struct Edit {
     id: i64,
@@ -23,10 +25,12 @@ pub struct App {
     categories: Vec<String>,
     selected: Option<String>,
     editing: Option<Edit>,
+    rx: Option<Receiver<Msg>>,
+    progress: Option<(usize, usize)>,
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>, db: Db) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, db: Db, root: String) -> Self {
         egui_extras::install_image_loaders(&cc.egui_ctx);
         let mut app = Self {
             db,
@@ -35,6 +39,8 @@ impl App {
             selected: None,
             search: String::new(),
             editing: None,
+            rx: Some(indexer::spawn(root, cc.egui_ctx.clone())),
+            progress: None,
         };
         app.reload();
         app
@@ -82,10 +88,36 @@ impl eframe::App for App {
         let mut edit_id: Option<i64> = None;
         let mut open_path: Option<String> = None;
 
+        let (mut changed, mut finished) = (false, false);
+        if let Some(rx) = &self.rx {
+            while let Ok(msg) = rx.try_recv() {
+                match msg {
+                    Msg::Updated => changed = true,
+                    Msg::Progress { done, total } => self.progress = Some((done, total)),
+                    Msg::Failed(e) => eprintln!("indexing failed: {e}"),
+                    Msg::Finished => { finished = true; changed = true; }
+                }
+            }
+        }
+        if finished {
+            self.rx = None;
+            self.progress = None;
+        }
+        if changed {
+            self.reload(); 
+        }
+
         egui::Panel::top("top").show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label("search");
                 ui.text_edit_singleline(&mut self.search);
+                if let Some((d, t)) = self.progress {
+                    ui.add(
+                        egui::ProgressBar::new(d as f32 / t.max(1) as f32)
+                            .desired_width(160.0)
+                            .text(format!("{d}/{t}")),
+                    );
+                }
             });
         });
         
