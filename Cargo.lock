@@ -31,10 +31,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
+name = "pathbuf"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc5ef818343d9b62a8391bfbc8fbd449acf2e6ddd2f1a9aede0eae4c7d91c25c"
+
+[[package]]
 name = "pdf-shelf"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "pathbuf",
  "walkdir",
 ]
 

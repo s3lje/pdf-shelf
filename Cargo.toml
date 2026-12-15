@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.105"
+pathbuf = "1.0.0"
 walkdir = "3.1.1"
