@@ -1,0 +1,79 @@
+use anyhow::Result;
+use rusqlite::{params, Connection};
+
+#[derive(Debug, Clone)]
+pub struct Book {
+    pub id: i64,
+    pub path: String,
+    pub title: String,
+    pub author: Option<String>,
+    pub publisher: Option<String>,
+    pub category: Option<String>,
+    pub cover_path: Option<String>,
+}
+
+pub struct Db(Connection);
+
+impl Db {
+    pub fn open() -> Result<Self> {
+        let dirs = directories::ProjectDirs::from("", "", "pdf-shelf").unwrap();
+        std::fs::create_dir_all(dirs.data_dir())?;
+        let conn = Connection::open(dirs.data_dir().join("library.db"))?;
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS books (
+                    id          INTEGER PRIMARY KEY,
+                    path        TEXT NOT NULL UNIQUE,
+                    title       TEXT NOT NULL,
+                    author      TEXT,
+                    publisher   TEXT,
+                    category    TEXT,
+                    cover_path  TEXT
+            );",
+        )?;
+        Ok(Self(conn))
+    }
+
+    /// Insert new book
+    pub fn insert_if_new(&self, path: &str, title: &str) -> Result<()> {
+        self.0.execute(
+            "INSERT OR IGNORE INTO books (path, title) VALUES (?1, ?2)",
+            params![path, title], 
+        )?;
+        Ok(())
+    }
+
+    pub fn all(&self) -> Result<Vec<Book>> {
+        let mut stmt = self.0.prepare(
+            "SELECT id, path, title, author, publisher, category, cover_path
+            FROM books ORDER BY title COLLATE NOCASE",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(Book {
+                id: r.get(0)?, path: r.get(1)?, title: r.get(2)?,
+                author: r.get(3)?, publisher: r.get(4)?,
+                category: r.get(5)?, cover_path: r.get(6)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?) 
+    }
+
+    pub fn set_cover(&self, id: i64, cover: &str) -> Result<()> {
+        self.0.execute("UPDATE books SET cover_path = ?1 WHERE id = ?2", params![cover, id])?;
+        Ok(())
+    }
+
+    pub fn set_meta(&self, id: i64, title: &str, author: Option<&str>) -> Result<()> {
+        self.0.execute(
+            "UPDATE books SET title = ?1, author = ?2 WHERE id = ?3",
+            params![title, author, id],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_category(&self, id: i64, category: Option<&str>) -> Result<()> {
+        self.0.execute("UPDATE books SET category = ?1 WHERE id = ?2", params![category, id])?;
+        Ok(())
+    }
+
+
+}
