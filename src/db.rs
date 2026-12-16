@@ -37,6 +37,11 @@ impl Db {
                     cover_path  TEXT
             );",
         )?;
+        let _ = conn.execute(
+            "ALTER TABLE books ADD COLUMN last_page INTEGER NOT NULL DEFAULT 0",
+            [],
+        );
+
         Ok(Self(conn))
     }
 
@@ -78,6 +83,24 @@ impl Db {
         let rows = stmt.query_map([], |r| r.get(0))?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
+    
+    pub fn last_page(&self, id: i64) -> Result<u16> {
+        let p: i64 = self.0.query_row(
+            "SELECT last_page FROM books WHERE id = ?1",
+            params![id],
+            |r| r.get(0),
+        )?;
+        Ok(p.clamp(0, u16::MAX as i64) as u16)
+    }
+
+    pub fn set_last_page(&self, id: i64, page: u16) -> Result<()> {
+        self.0.execute(
+            "UPDATE books SET last_page = ?1 WHERE id = ?2",
+            params![page as i64, id],
+        )?;
+        Ok(())
+    }
+
 
     pub fn update_book(
         &self, id: i64, title: &str, author: &str, publisher: &str, category: &str,
