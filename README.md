@@ -110,7 +110,7 @@ Deleting this folder resets the library.
 - [ ] Support multiple library folders, with the list stored in a settings table
 - [ ] **Package as a `.app`** with `cargo-bundle`, with `libpdfium.dylib` in `Contents/Frameworks` and the library path updated to match
 
-### Later
+### Possible Later
 
 - [ ] Favorites and a "Continue reading" row
 - [ ] Reading progress bar on each cover
@@ -126,20 +126,3 @@ Deleting this folder resets the library.
 - [ ] Handle password-protected PDFs gracefully
 - [ ] Unit tests for the scanner and database layer
 - [ ] App icon and window title polish
-
-## Commit history convention
-
-Small, staged commits, for example:
-
-```
-init project
-scan folder for pdfs
-add sqlite library
-render covers with pdfium
-netflix-style grid UI
-category sidebar
-edit metadata dialog
-netflix rows by category
-background indexing
-rescan and remove missing files
-```
