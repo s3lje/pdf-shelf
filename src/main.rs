@@ -3,6 +3,7 @@
 mod scanner;
 mod db;
 mod pdf;
+mod pdfworker;
 mod app;
 mod indexer;
 

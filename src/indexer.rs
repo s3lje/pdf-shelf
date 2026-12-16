@@ -1,4 +1,4 @@
-use crate::{db::{self, Db}, pdf::PdfTools, scanner};
+use crate::{db::{self, Db}, pdfworker::PdfHandle, scanner};
 use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
@@ -10,10 +10,10 @@ pub enum Msg {
     Finished,
 }
 
-pub fn spawn(root: String, ctx: eframe::egui::Context) -> Receiver<Msg> {
+pub fn spawn(root: String, ctx: eframe::egui::Context, pdf: PdfHandle) -> Receiver<Msg> {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
-        if let Err(e) = run(&root, &tx, &ctx) {
+        if let Err(e) = run(&root, &tx, &ctx, &pdf) {
             let _ = tx.send(Msg::Failed(e.to_string()));
         }
         let _ = tx.send(Msg::Finished);
@@ -22,10 +22,9 @@ pub fn spawn(root: String, ctx: eframe::egui::Context) -> Receiver<Msg> {
     rx
 }
 
-fn run(root: &str, tx: &Sender<Msg>, ctx: &eframe::egui::Context) -> anyhow::Result<()> {
+fn run(root: &str, tx: &Sender<Msg>, ctx: &eframe::egui::Context, pdf: &PdfHandle) -> anyhow::Result<()> {
     // Everything pdfium-related lives in this one thread.
     let db = Db::open()?;
-    let pdfs = PdfTools::new()?;
     let covers = db::covers_dir()?;
 
     for p in scanner::find_pdfs(root) {
@@ -54,11 +53,11 @@ fn run(root: &str, tx: &Sender<Msg>, ctx: &eframe::egui::Context) -> anyhow::Res
         let pdf_path = Path::new(&b.path);
         let out = covers.join(format!("{}.png", b.id));
 
-        match pdfs.render_cover(pdf_path, &out) {
+        match pdf.cover(pdf_path, &out) {
             Ok(()) => db.set_cover(b.id, &out.to_string_lossy())?,
             Err(e) => eprintln!("cover failed for {}: {e}", b.path),
         }
-        if let Ok(m) = pdfs.metadata(pdf_path) {
+        if let Some(m) = pdf.meta(pdf_path) {
             if let Some(title) = m.title {
                 db.set_meta(b.id, &title, m.author.as_deref())?;
             }

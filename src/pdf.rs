@@ -17,6 +17,10 @@ impl PdfTools {
         Ok(Self(Pdfium::new(bindings)))
     }
 
+    pub fn open(&self, path: &Path) -> Result<PdfDocument<'_>> {
+        Ok(self.0.load_pdf_from_file(path, None)?)
+    }
+
     pub fn render_cover(&self, pdf: &Path, out: &Path) -> Result<()> {
         let doc = self.0.load_pdf_from_file(pdf, None)?;
         let page = doc.pages().get(0)?;

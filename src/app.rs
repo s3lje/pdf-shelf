@@ -1,5 +1,6 @@
 use crate::db::{Book, Db};
 use crate::indexer::{self, Msg};
+use crate::pdfworker::{self, PdfHandle, PageResponse};
 use eframe::egui;
 use std::collections::BTreeMap;
 use std::sync::mpsc::Receiver;
@@ -28,11 +29,14 @@ pub struct App {
     rx: Option<Receiver<Msg>>,
     progress: Option<(usize, usize)>,
     root: String,
+    pdf: PdfHandle,
+    page_rx: Receiver<PageResponse>,
 }
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, db: Db, root: String) -> Self {
         egui_extras::install_image_loaders(&cc.egui_ctx);
+        let (pdf, page_rx) = pdfworker::spawn(cc.egui_ctx.clone());
         let mut app = Self {
             db,
             books: vec![],
@@ -40,9 +44,11 @@ impl App {
             selected: None,
             search: String::new(),
             editing: None,
-            rx: Some(indexer::spawn(root.clone(), cc.egui_ctx.clone())),
+            rx: Some(indexer::spawn(root.clone(), cc.egui_ctx.clone(), pdf.clone())),
             progress: None,
             root, 
+            pdf,
+            page_rx,
         };
         app.reload();
         app
@@ -121,7 +127,7 @@ impl eframe::App for App {
                     );
                 }
                 if self.rx.is_none() && ui.button("Rescan").clicked() {
-                    self.rx = Some(indexer::spawn(self.root.clone(), ui.ctx().clone()));
+                    self.rx = Some(indexer::spawn(self.root.clone(), ui.ctx().clone(), self.pdf.clone()));
                 }
             });
         });
