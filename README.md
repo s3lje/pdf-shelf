@@ -101,11 +101,10 @@ Deleting this folder resets the library.
 - [x] Netflix-style rows per category
 - [x] Background indexing with progress bar
 - [x] Rescan button and removal of missing files
-
+- [x] In-app reader: render pages with pdfium into textures, with next/previous, zoom and keyboard shortcuts
+- [x] Remember last page per book (`last_page` column) and resume where you left off
 ### Next
 
-- [ ] **In-app reader:** render pages with pdfium into textures, with next/previous, zoom and keyboard shortcuts
-- [ ] Remember last page per book (`last_page` column) and resume where you left off
 - [ ] **Folder picker:** choose the library folder with `rfd` instead of a CLI argument
 - [ ] Support multiple library folders, with the list stored in a settings table
 - [ ] **Package as a `.app`** with `cargo-bundle`, with `libpdfium.dylib` in `Contents/Frameworks` and the library path updated to match
